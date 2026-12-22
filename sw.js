@@ -1,4 +1,4 @@
-const CACHE_NAME = "voleizim-shell-v5";
+const CACHE_NAME = "voleizim-shell-v6";
 const APP_SHELL = [
   "./",
   "./index.html",
