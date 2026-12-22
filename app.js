@@ -144,7 +144,7 @@ function renderMatchDialog() {
   const current = rotation.current;
   $("#matchSessionName").textContent = session.name || "Rachão";
   $("#matchNumber").textContent = `PARTIDA ${String(current.number).padStart(2,"0")}`;
-  $("#matchTarget").textContent = `Até ${session.target} pontos`;
+  $("#matchTarget").textContent = `Alvo: ${session.target} pontos · 2 de diferença`;
   $("#matchTeamAName").textContent = teamName(session, teamA);
   $("#matchTeamBName").textContent = teamName(session, teamB);
   $("#matchTeamARoster").innerHTML = teamRosterHTML(session, teamA);
@@ -230,7 +230,10 @@ function addMatchPoint(teamSide) {
   else rotation.current.scoreB += 1;
   rotation.current.servingTeam = teamIndex;
   const target = Number(session.target) || 21;
-  if (rotation.current.scoreA >= target || rotation.current.scoreB >= target) finishCurrentMatch(session);
+  const scoreDifference = Math.abs(rotation.current.scoreA - rotation.current.scoreB);
+  const reachedTarget = Math.max(rotation.current.scoreA, rotation.current.scoreB) >= target;
+  // A partida só termina ao atingir o alvo com pelo menos 2 pontos de vantagem.
+  if (reachedTarget && scoreDifference >= 2) finishCurrentMatch(session);
   if (!saveRotationAction()) {
     // Reverte placar, fila e eventual partida concluída se o armazenamento falhar.
     const prior = rotation.undoStack.pop();

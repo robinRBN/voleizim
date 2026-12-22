@@ -23,3 +23,7 @@ Aplicativo PWA offline-first para organizar rachões de vôlei.
 - Dados ficam localmente no navegador, na chave `voleizim.v1`.
 - Sem backend pago, sem OnSpace Cloud e sem créditos OnSpace.
 - GitHub Pages pode hospedar os arquivos estáticos via HTTPS.
+
+
+### Regra de pontuação
+A partida só termina quando uma equipe alcança a pontuação configurada e mantém pelo menos 2 pontos de vantagem. Exemplo: com alvo de 12, 12×11 não encerra; 13×11 encerra.

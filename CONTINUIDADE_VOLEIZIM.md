@@ -28,7 +28,7 @@ Esta é a versão de trabalho após a implementação da etapa 4. Distinguir os 
 - Ranking/histórico detalhado e estatísticas por atleta.
 - Bloqueio por senha para revelar níveis.
 - Backup manual exportar/restaurar.
-- Configuração avançada de regras (ex.: diferença mínima de 2 pontos, sets múltiplos, partidas por tempo).
+- Configuração avançada de regras (ex.: sets múltiplos, partidas por tempo).
 - Bloqueio por senha para revelar níveis.
 - Backup criptografado/restauração.
 
@@ -97,8 +97,9 @@ A sessão possui:
 - Preservar a interface esportiva escura já existente.
 
 ## Regras atuais da etapa 4
-- O placar encerra a partida quando uma equipe alcança a pontuação-alvo configurada na sessão (sem exigência adicional de 2 pontos).
+- O placar encerra a partida quando uma equipe alcança a pontuação-alvo configurada na sessão e abre pelo menos 2 pontos de vantagem. Exemplo: com alvo de 12, 12×10 encerra; 12×11 continua; 13×11 encerra. Em caso de empate em 11×11, a partida segue até uma equipe abrir 2 pontos.
 - Quem vence o rally recebe o ponto e passa a sacar.
+- A pontuação-alvo é o mínimo para poder vencer; também é obrigatória uma diferença de pelo menos 2 pontos.
 - O último ponto pode ser desfeito, inclusive quando esse ponto encerra a partida; desfazer restaura a fila, o placar e a sequência de vitórias.
 - Após 3 vitórias seguidas, a equipe vencedora descansa exatamente uma partida completa e volta ao final da fila.
 - Com apenas 2 equipes ativas, a regra de descanso é desativada por impossibilidade operacional.
