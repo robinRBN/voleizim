@@ -2,6 +2,22 @@ const DB_KEY = "voleizim.v1";
 const initial = { athletes: [], sessions: [], matches: [] };
 const $ = (s) => document.querySelector(s);
 
+function normalizeRotationSnapshot(snapshot) {
+  if (!snapshot || typeof snapshot !== "object") return null;
+  return {
+    court: Array.isArray(snapshot.court) ? snapshot.court.slice() : [],
+    queue: Array.isArray(snapshot.queue) ? snapshot.queue.slice() : [],
+    resting: Array.isArray(snapshot.resting) ? snapshot.resting.map(item => ({...item})) : [],
+    streaks: snapshot.streaks && typeof snapshot.streaks === "object" ? {...snapshot.streaks} : {},
+    completedCount: Number(snapshot.completedCount) || 0,
+    current: snapshot.current && typeof snapshot.current === "object"
+      ? {...snapshot.current}
+      : {scoreA:0, scoreB:0, servingTeam:0, number:1}
+    // O snapshot não deve conter undoStack: isso criava cópias recursivas
+    // e fazia o armazenamento crescer exponencialmente a cada ponto.
+  };
+}
+
 function loadDB() {
   try {
     const stored = localStorage.getItem(DB_KEY);
@@ -12,10 +28,22 @@ function loadDB() {
       throw new Error("Formato de dados inválido");
     }
 
+    // Migra o histórico antigo de desfazer, removendo snapshots aninhados.
+    const sessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
+    sessions.forEach(session => {
+      const rotation = session?.rotation;
+      if (!rotation || typeof rotation !== "object") return;
+      const oldStack = Array.isArray(rotation.undoStack) ? rotation.undoStack : [];
+      rotation.undoStack = oldStack
+        .slice(-50)
+        .map(normalizeRotationSnapshot)
+        .filter(Boolean);
+    });
+
     // Mantém os dados existentes e completa somente coleções ausentes ou inválidas.
     return {
       athletes: Array.isArray(parsed.athletes) ? parsed.athletes : [],
-      sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
+      sessions,
       matches: Array.isArray(parsed.matches) ? parsed.matches : []
     };
   } catch (error) {
@@ -96,6 +124,8 @@ function openSavedSession(sessionId) {
   openDialog("sessionDetailDialog");
 }
 
+const MAX_UNDO_HISTORY = 50;
+
 function cloneRotationState(rotation) {
   return {
     court: rotation.court.slice(),
@@ -103,8 +133,8 @@ function cloneRotationState(rotation) {
     resting: rotation.resting.map(item => ({...item})),
     streaks: {...rotation.streaks},
     completedCount: rotation.completedCount,
-    current: {...rotation.current},
-    undoStack: rotation.undoStack.slice()
+    current: {...rotation.current}
+    // O histórico de desfazer fica somente no estado principal da rotação.
   };
 }
 
@@ -225,6 +255,7 @@ function addMatchPoint(teamSide) {
   const rotation = session.rotation;
   const snapshot = cloneRotationState(rotation);
   rotation.undoStack.push(snapshot);
+  if (rotation.undoStack.length > MAX_UNDO_HISTORY) rotation.undoStack.shift();
   const teamIndex = rotation.court[teamSide];
   if (teamSide === 0) rotation.current.scoreA += 1;
   else rotation.current.scoreB += 1;

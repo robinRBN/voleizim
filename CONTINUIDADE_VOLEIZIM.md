@@ -106,3 +106,4 @@ A sessão possui:
 
 ## Próximo passo recomendado
 Testar a etapa 4 no navegador e Android: pontuação, saque, término de partida, fila, pausa após 3 vitórias, retorno ao final da fila, desfazer ponto decisivo e persistência após fechar/reabrir. Só depois avançar para ranking e histórico detalhado.
+\n\n## Correção de salvamento — versão v9\n- Corrigido crescimento recursivo do histórico de desfazer: snapshots não carregam outro undoStack.\n- Histórico de desfazer limitado aos últimos 50 pontos.\n- Migração automática do histórico antigo ao carregar os dados, preservando atletas, rachões e partidas.\n- Mantida a chave localStorage `voleizim.v1` e a regra de vitória por 2 pontos de diferença.\n
