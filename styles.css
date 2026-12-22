@@ -81,3 +81,21 @@ dialog{background:#1c1c1c;color:white;border:1px solid #51402b;border-radius:14p
 .match-streaks,.match-rule-note{font-size:9px;line-height:1.6;color:#bdb4a8;margin:10px 2px 0}
 .match-rule-note{color:#d9bd92;background:#30251c;border-radius:7px;padding:9px}
 @media(max-width:520px){.rotation-panels{grid-template-columns:1fr}.match-team{padding:10px}.match-roster span{font-size:8px}}
+
+
+/* Confirmação do resultado antes de iniciar a próxima partida */
+.match-result-card{margin-top:13px;padding:16px;border:1px solid var(--gold);border-radius:12px;background:linear-gradient(145deg,#292117,#171614);text-align:center}
+.match-result-card[hidden]{display:none}
+.result-eyebrow{font-size:10px;font-weight:800;letter-spacing:1.8px;color:var(--gold)}
+.match-result-card h3{margin:6px 0;color:var(--sand);font:700 30px 'Barlow Condensed';text-transform:uppercase}
+.result-final-score{font-size:11px;color:#c9c0b4}
+.result-final-score strong{font-size:18px;color:var(--white);margin-left:5px}
+.next-match-heading{margin-top:15px;color:var(--gold);font-size:9px;font-weight:800;letter-spacing:1.5px}
+.next-match-teams{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin-top:8px;padding:12px;background:#111;border:1px solid #40382d;border-radius:8px}
+.next-match-teams strong{color:var(--sand);font:700 19px 'Barlow Condensed';text-transform:uppercase}
+.next-match-teams span{color:var(--gold);font-weight:800}
+.next-match-note{margin:9px 0 0;color:#c9bda9;font-size:10px;line-height:1.5}
+.next-match-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.next-match-actions .full{margin-top:0}
+[data-add-point]:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:520px){.next-match-actions{grid-template-columns:1fr}.match-result-card{padding:12px}}

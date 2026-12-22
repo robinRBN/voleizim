@@ -34,3 +34,12 @@ A partida só termina quando uma equipe alcança a pontuação configurada e man
 - Na abertura, históricos antigos são normalizados e a migração é gravada automaticamente em `voleizim.v1`.
 - Se a gravação da migração falhar, os dados originais não são apagados.
 - Service Worker atualizado para `voleizim-shell-v10`.
+
+
+## Versão 11 — confirmação entre partidas
+- Ao terminar uma partida, o placar final permanece visível.
+- Um card informa a equipe vencedora e as duas equipes previstas para a próxima partida.
+- O rodízio só zera o placar e inicia a próxima partida após confirmação em “INICIAR PRÓXIMA PARTIDA”.
+- “AGORA NÃO” fecha a tela mantendo o resultado pendente para continuar depois.
+- O último ponto ainda pode ser desfeito antes de confirmar a próxima partida.
+- Service Worker atualizado para `voleizim-shell-v11`.

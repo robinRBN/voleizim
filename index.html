@@ -148,6 +148,22 @@
         <button type="button" class="primary point-button" data-add-point="1">+ PONTO</button>
       </article>
     </div>
+    <section id="matchResultCard" class="match-result-card" hidden aria-live="polite">
+      <div class="result-eyebrow">🏆 FIM DE PARTIDA</div>
+      <h3 id="matchResultWinner">Equipe 1 venceu!</h3>
+      <div class="result-final-score">Placar final: <strong id="matchResultScore">12 × 10</strong></div>
+      <div class="next-match-heading">PRÓXIMA PARTIDA</div>
+      <div class="next-match-teams">
+        <strong id="matchNextTeamA">Equipe 1</strong>
+        <span>×</span>
+        <strong id="matchNextTeamB">Equipe 3</strong>
+      </div>
+      <p id="matchNextNote" class="next-match-note"></p>
+      <div class="next-match-actions">
+        <button type="button" class="primary full" id="confirmNextMatchBtn">INICIAR PRÓXIMA PARTIDA</button>
+        <button type="button" class="outline full" id="laterNextMatchBtn">AGORA NÃO</button>
+      </div>
+    </section>
     <div class="match-serve">🏐 Saque: <strong id="matchServe">Equipe 1</strong></div>
     <div class="match-actions"><button type="button" class="outline full" id="undoPointBtn" disabled>↶ DESFAZER ÚLTIMO PONTO</button></div>
     <div class="rotation-panels">

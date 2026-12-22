@@ -113,3 +113,11 @@ A sessão possui:
 ## Próximo passo recomendado
 Testar a etapa 4 no navegador e Android: pontuação, saque, término de partida, fila, pausa após 3 vitórias, retorno ao final da fila, desfazer ponto decisivo e persistência após fechar/reabrir. Só depois avançar para ranking e histórico detalhado.
 \n\n## Correção de salvamento — versão v9\n- Corrigido crescimento recursivo do histórico de desfazer: snapshots não carregam outro undoStack.\n- Histórico de desfazer limitado aos últimos 50 pontos.\n- Migração automática do histórico antigo ao carregar os dados, preservando atletas, rachões e partidas.\n- Mantida a chave localStorage `voleizim.v1` e a regra de vitória por 2 pontos de diferença.\n
+
+## Versão 11 — confirmação entre partidas
+- Ao terminar uma partida, o placar final permanece visível.
+- Um card informa a equipe vencedora e as duas equipes previstas para a próxima partida.
+- O rodízio só zera o placar e inicia a próxima partida após confirmação em “INICIAR PRÓXIMA PARTIDA”.
+- “AGORA NÃO” fecha a tela mantendo o resultado pendente para continuar depois.
+- O último ponto ainda pode ser desfeito antes de confirmar a próxima partida.
+- Service Worker atualizado para `voleizim-shell-v11`.

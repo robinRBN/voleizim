@@ -147,7 +147,11 @@ function cloneRotationState(rotation) {
     resting: rotation.resting.map(item => ({...item})),
     streaks: {...rotation.streaks},
     completedCount: rotation.completedCount,
-    current: {...rotation.current}
+    current: {...rotation.current},
+    pendingNext: rotation.pendingNext ? {
+      ...rotation.pendingNext,
+      court: rotation.pendingNext.court.slice()
+    } : null
     // O histórico de desfazer fica somente no estado principal da rotação.
   };
 }
@@ -206,6 +210,22 @@ function renderMatchDialog() {
   $("#matchRuleNote").textContent = session.teams.filter(team => team.length).length < 3
     ? "Com apenas 2 equipes ativas, não há fila para aplicar o descanso após 3 vitórias; elas se enfrentam alternadamente."
     : "Quem vence permanece. Ao completar 3 vitórias seguidas, a equipe descansa uma partida e retorna ao final da fila.";
+
+  const pending = rotation.pendingNext;
+  const resultCard = $("#matchResultCard");
+  resultCard.hidden = !pending;
+  if (pending) {
+    $("#matchResultWinner").textContent = `${teamName(session, pending.winner)} venceu!`;
+    $("#matchResultScore").textContent = `${pending.scoreA} × ${pending.scoreB}`;
+    $("#matchNextTeamA").textContent = teamName(session, pending.court[0]);
+    $("#matchNextTeamB").textContent = teamName(session, pending.court[1]);
+    $("#matchNextNote").textContent = pending.winnerResting
+      ? `${teamName(session, pending.winner)} completou 3 vitórias consecutivas e ficará uma partida descansando.`
+      : `${teamName(session, pending.winner)} permanece na quadra. ${teamName(session, pending.court[1])} entra para a próxima partida.`;
+  }
+  document.querySelectorAll("[data-add-point]").forEach(button => {
+    button.disabled = Boolean(pending);
+  });
   $("#undoPointBtn").disabled = !rotation.undoStack.length;
 }
 
@@ -233,6 +253,8 @@ function finishCurrentMatch(session) {
   const current = rotation.current;
   const winner = current.scoreA > current.scoreB ? teamA : teamB;
   const loser = winner === teamA ? teamB : teamA;
+  const finalScore = {scoreA: current.scoreA, scoreB: current.scoreB};
+
   rotation.completedCount += 1;
   const matchRecord = {
     id: crypto.randomUUID(), sessionId: session.id, number: current.number,
@@ -242,25 +264,58 @@ function finishCurrentMatch(session) {
   db.matches.push(matchRecord);
   rotation.streaks[winner] = (rotation.streaks[winner] || 0) + 1;
   rotation.streaks[loser] = 0;
+
   const activeCount = session.teams.filter(team => team.length > 0).length;
   rotation.queue.push(loser);
-  // Libera quem já cumpriu uma partida inteira de descanso antes de decidir a próxima rotação.
+  // Libera quem já cumpriu uma partida completa de descanso.
   const released = rotation.resting.filter(item => item.releaseAfter <= rotation.completedCount);
   rotation.resting = rotation.resting.filter(item => item.releaseAfter > rotation.completedCount);
   released.forEach(item => rotation.queue.push(item.team));
+
   const forcedRest = activeCount >= 3 && rotation.streaks[winner] >= 3 && rotation.queue.length >= 2;
+  let nextCourt;
   if (forcedRest) {
     rotation.resting.push({team:winner, releaseAfter:rotation.completedCount + 1});
     rotation.streaks[winner] = 0;
-    const nextA = rotation.queue.shift();
-    const nextB = rotation.queue.shift();
-    rotation.court = [nextA, nextB];
-    toast(`${teamName(session,winner)} venceu 3 seguidas e ficará 1 partida descansando.`);
+    nextCourt = [rotation.queue.shift(), rotation.queue.shift()];
   } else {
     const next = rotation.queue.shift();
-    rotation.court = [winner, next === undefined ? loser : next];
+    nextCourt = [winner, next === undefined ? loser : next];
   }
-  rotation.current = {scoreA:0, scoreB:0, servingTeam:rotation.court[0], number:rotation.completedCount + 1};
+
+  // Mantém o placar final visível e aguarda a confirmação antes de zerar a próxima partida.
+  rotation.pendingNext = {
+    court: nextCourt,
+    winner,
+    loser,
+    scoreA: finalScore.scoreA,
+    scoreB: finalScore.scoreB,
+    winnerResting: forcedRest,
+    number: rotation.completedCount + 1
+  };
+}
+
+function startNextMatch() {
+  const session = db.sessions.find(item => item.id === activeSessionId);
+  const rotation = session?.rotation;
+  if (!session || !rotation?.pendingNext) return;
+
+  const previous = cloneRotationState(rotation);
+  const pending = rotation.pendingNext;
+  rotation.court = pending.court.slice();
+  rotation.current = {
+    scoreA: 0,
+    scoreB: 0,
+    servingTeam: rotation.court[0],
+    number: pending.number
+  };
+  rotation.pendingNext = null;
+
+  if (!saveRotationAction()) {
+    Object.assign(rotation, previous);
+    renderMatchDialog();
+    return;
+  }
 }
 
 function addMatchPoint(teamSide) {
@@ -310,6 +365,8 @@ $("#matchDialog").addEventListener("click", event => {
   if (point) addMatchPoint(Number(point.dataset.addPoint));
 });
 $("#undoPointBtn").addEventListener("click", undoMatchPoint);
+$("#confirmNextMatchBtn").addEventListener("click", startNextMatch);
+$("#laterNextMatchBtn").addEventListener("click", () => closeDialog("matchDialog"));
 
 $("#sessionPreview").addEventListener("click", event => {
   const button = event.target.closest("[data-open-session]");
