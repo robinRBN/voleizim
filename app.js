@@ -24,6 +24,9 @@ function loadDB() {
   }
 }
 
+// Inicializa o banco local antes de registrar e executar as ações da interface.
+let db = loadDB();
+
 function saveDB() {
   try {
     localStorage.setItem(DB_KEY, JSON.stringify(db));
