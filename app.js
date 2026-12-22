@@ -55,8 +55,47 @@ function render(){
   else if(!filtered.length){preview.innerHTML='<div class="empty-state"><strong>Nenhum atleta encontrado</strong><p>Tente outro nome ou filtro.</p></div>'}
   else {preview.innerHTML=filtered.map(a=>`<article class="athlete-card"><strong>${escapeHTML(a.name)}</strong><small>${a.sex==="M"?"Masculino":"Feminino"} · ${positionName(a.position)}</small><div class="stars">${"★".repeat(a.level)}${"☆".repeat(5-a.level)}</div><div class="athlete-actions"><button data-edit="${a.id}">EDITAR</button><button class="delete" data-delete="${a.id}">EXCLUIR</button></div></article>`).join("")}
   const sessions=$("#sessionPreview");
-  sessions.innerHTML=db.sessions.length?db.sessions.slice(-3).reverse().map(s=>`<article class="session-card"><div><strong>${escapeHTML(s.name)}</strong><br><small>${s.format} · ${s.teamCount || "—"} equipes · ${s.participantIds?.length || 0} atletas · ${s.target} pontos · ${s.teams ? "equipes confirmadas" : "configuração salva"} · ${new Date(s.createdAt).toLocaleDateString("pt-BR")}</small></div><span>🏐</span></article>`).join(""):'<p class="muted">Nenhum rachão registrado ainda.</p>';
+  sessions.innerHTML=db.sessions.length?db.sessions.slice(-3).reverse().map(s=>`<button type="button" class="session-card session-open" data-open-session="${escapeHTML(s.id)}"><span class="session-card-copy"><strong>${escapeHTML(s.name)}</strong><small>${escapeHTML(s.format || "Formato não informado")} · ${s.teamCount || "—"} equipes · ${s.participantIds?.length || 0} atletas · ${s.target || "—"} pontos · ${Array.isArray(s.teams) ? "equipes confirmadas" : "configuração salva"} · ${s.createdAt ? new Date(s.createdAt).toLocaleDateString("pt-BR") : "data não informada"}</small><small class="session-open-hint">TOQUE PARA VER O RACHÃO E AS EQUIPES →</small></span><span aria-hidden="true">🏐</span></button>`).join(""):'<p class="muted">Nenhum rachão registrado ainda.</p>';
 }
+
+function openSavedSession(sessionId) {
+  const session = db.sessions.find(item => item.id === sessionId);
+  if (!session) { toast("Não foi possível encontrar esse rachão."); return; }
+
+  $("#sessionDetailTitle").textContent = session.name || "Rachão";
+  const participantCount = Array.isArray(session.participantIds) ? session.participantIds.length : 0;
+  const savedTeams = Array.isArray(session.teams) ? session.teams : null;
+  $("#sessionDetailSummary").innerHTML = `
+    <div class="draw-metric"><span>FORMATO</span><strong>${escapeHTML(session.format || "—")}</strong></div>
+    <div class="draw-metric"><span>EQUIPES</span><strong>${session.teamCount || savedTeams?.length || "—"}</strong></div>
+    <div class="draw-metric"><span>ATLETAS</span><strong>${participantCount}</strong></div>
+    <div class="draw-metric"><span>PONTOS</span><strong>${session.target || "—"}</strong></div>`;
+
+  const warnings = [];
+  if (!savedTeams) warnings.push("Este rachão foi salvo sem uma distribuição de equipes confirmada. Abra um novo sorteio para formar as equipes.");
+  const teamIds = savedTeams ? savedTeams.flat() : [];
+  const missingIds = teamIds.filter(id => !db.athletes.some(a => a.id === id));
+  if (missingIds.length) warnings.push(`${missingIds.length} atleta(s) não estão mais no cadastro atual. Os registros do rachão foram preservados, mas os dados desses atletas não estão disponíveis.`);
+  $("#sessionDetailWarnings").innerHTML = warnings.length ? `<strong>Observações:</strong><ul>${warnings.map(w => `<li>${escapeHTML(w)}</li>`).join("")}</ul>` : "";
+
+  if (!savedTeams) {
+    $("#sessionDetailTeams").innerHTML = '<p class="muted">Nenhuma equipe confirmada foi encontrada neste rachão.</p>';
+  } else {
+    $("#sessionDetailTeams").innerHTML = savedTeams.map((team, index) => {
+      const stats = teamStats(team, db.athletes);
+      const unavailable = team.filter(id => !db.athletes.some(a => a.id === id)).length;
+      const players = stats.members.map(a => `<div class="draw-player"><strong>${escapeHTML(a.name)}</strong><small>${a.sex === "M" ? "M" : "F"} · ${positionName(a.position)} · ${a.level}★</small></div>`).join("");
+      const missingPlayers = unavailable ? `<div class="draw-player"><strong>${unavailable} atleta(s) sem cadastro</strong><small>Dados indisponíveis</small></div>` : "";
+      return `<article class="draw-team"><h3>Equipe ${index + 1}</h3>${players}${missingPlayers || (!players ? '<div class="team-empty">Nenhum atleta nesta equipe.</div>' : '')}<div class="team-stats"><strong>Nível:</strong> ${stats.sum} pontos · média ${stats.mean.toFixed(2)}<br><strong>Sexo:</strong> ${stats.m} masculino(s) / ${stats.f} feminino(s)<br><strong>Posições:</strong> ${stats.pos.join(" · ")} · Flex ${stats.flex}</div></article>`;
+    }).join("");
+  }
+  openDialog("sessionDetailDialog");
+}
+
+$("#sessionPreview").addEventListener("click", event => {
+  const button = event.target.closest("[data-open-session]");
+  if (button) openSavedSession(button.dataset.openSession);
+});
 $("#addAthleteBtn").addEventListener("click",()=>{
  $("#athleteForm").reset();$("#athleteForm [name=id]").value="";$("#athleteDialog h2").textContent="Adicionar atleta";$("#saveAthleteBtn").textContent="SALVAR ATLETA";openDialog("athleteDialog");
 });
