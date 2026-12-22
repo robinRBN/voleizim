@@ -41,11 +41,25 @@ function loadDB() {
     });
 
     // Mantém os dados existentes e completa somente coleções ausentes ou inválidas.
-    return {
+    const normalizedDB = {
       athletes: Array.isArray(parsed.athletes) ? parsed.athletes : [],
       sessions,
       matches: Array.isArray(parsed.matches) ? parsed.matches : []
     };
+
+    // Persistir a migração para que snapshots antigos não voltem a ocupar espaço.
+    const normalizedJSON = JSON.stringify(normalizedDB);
+    if (normalizedJSON !== stored) {
+      try {
+        localStorage.setItem(DB_KEY, normalizedJSON);
+        console.info("VÔLEIZIM: migração do histórico de desfazer salva com sucesso.");
+      } catch (migrationError) {
+        // Não apagar nem sobrescrever os dados originais se a migração falhar.
+        console.warn("VÔLEIZIM: não foi possível persistir a migração automática. Os dados originais foram preservados.", migrationError);
+      }
+    }
+
+    return normalizedDB;
   } catch (error) {
     console.error("Não foi possível carregar os dados do VÔLEIZIM:", error);
     return structuredClone(initial);

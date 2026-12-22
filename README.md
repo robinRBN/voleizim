@@ -12,7 +12,7 @@ Aplicativo PWA offline-first para organizar rachões de vôlei.
 - Persistência local em `localStorage` (`voleizim.v1`) e cache PWA.
 
 ## Regras do rodízio
-- A partida termina quando uma equipe alcança a pontuação-alvo configurada no rachão.
+- A partida termina quando uma equipe alcança a pontuação-alvo configurada no rachão e mantém pelo menos 2 pontos de vantagem.
 - A equipe vencedora permanece em quadra; a perdedora vai ao fim da fila.
 - Ao vencer três partidas seguidas, a equipe sai por uma partida completa; após essa partida, retorna ao fim da fila.
 - Com apenas duas equipes ativas, a regra de descanso após três vitórias não é aplicada, pois não existe uma terceira equipe para ocupar a quadra.
@@ -27,3 +27,10 @@ Aplicativo PWA offline-first para organizar rachões de vôlei.
 
 ### Regra de pontuação
 A partida só termina quando uma equipe alcança a pontuação configurada e mantém pelo menos 2 pontos de vantagem. Exemplo: com alvo de 12, 12×11 não encerra; 13×11 encerra.
+
+
+## Correção de armazenamento — versão 10
+- O histórico de desfazer mantém snapshots independentes, sem copiar o próprio histórico.
+- Na abertura, históricos antigos são normalizados e a migração é gravada automaticamente em `voleizim.v1`.
+- Se a gravação da migração falhar, os dados originais não são apagados.
+- Service Worker atualizado para `voleizim-shell-v10`.

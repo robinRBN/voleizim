@@ -16,6 +16,12 @@ Esta é a versão de trabalho após a implementação da etapa 4. Distinguir os 
 - PWA com manifesto e Service Worker; cache sem dependência de `logo.png`.
 - Validação defensiva básica ao carregar/salvar dados.
 
+### Correção de armazenamento — versão 10
+- Snapshots do histórico de desfazer não incluem outros snapshots, evitando crescimento recursivo.
+- Ao carregar dados antigos, os snapshots são normalizados e a migração é gravada imediatamente na chave `voleizim.v1`.
+- Se a gravação da migração falhar, os dados originais permanecem intactos e a versão normalizada continua disponível em memória.
+- Service Worker atualizado para `voleizim-shell-v10`.
+
 ### Implementado nos arquivos atuais — etapa 3 e etapa 4
 - Sorteio inteligente, prévia visual, refazer sorteio e trocas manuais.
 - Confirmação das equipes e consulta de rachões salvos.
