@@ -1,25 +1,25 @@
-# VÔLEIZIM — etapa 3
+# VÔLEIZIM
 
-PWA pessoal para organização de rachões, com dados locais no aparelho.
+Aplicativo PWA offline-first para organizar rachões de vôlei.
 
-## Recursos implementados
-- Interface responsiva com identidade visual escura, dourada e areia.
-- Cadastro, edição, exclusão, busca e filtro de até 80 atletas.
-- Dados persistidos em `localStorage` (`voleizim.v1`).
-- Criação de rachões nos formatos 2x2, 3x3 e 4x4.
-- Seleção de até 28 participantes e configuração de 2 a 7 equipes.
-- Sorteio inteligente com múltiplas distribuições candidatas, avaliando nível técnico, sexo e posições especializadas.
-- Prévia das equipes, métricas por equipe, alertas de limitações, novo sorteio e troca manual entre equipes.
-- Confirmação das equipes e gravação dos IDs na sessão.
-- PWA com manifesto e Service Worker.
+## Funcionalidades implementadas
+- Cadastro, edição, exclusão, busca e filtro de atletas.
+- Criação de rachões, seleção de participantes e sorteio inteligente.
+- Prévia, novo sorteio, troca manual e consulta de equipes salvas.
+- Rodízio Rei da Quadra: vencedor permanece; perdedor vai ao fim da fila.
+- Três vitórias consecutivas: a equipe descansa uma partida e retorna ao fim da fila.
+- Placar por pontos, troca automática do saque para quem vence o rally e desfazer último ponto.
+- Persistência local em `localStorage` (`voleizim.v1`) e cache PWA.
 
-## Teste local
-Execute `python -m http.server 8000` na pasta `voleizim` e abra `http://localhost:8000`.
+## Regras do rodízio
+- A partida termina quando uma equipe alcança a pontuação-alvo configurada no rachão.
+- A equipe vencedora permanece em quadra; a perdedora vai ao fim da fila.
+- Ao vencer três partidas seguidas, a equipe sai por uma partida completa; após essa partida, retorna ao fim da fila.
+- Com apenas duas equipes ativas, a regra de descanso após três vitórias não é aplicada, pois não existe uma terceira equipe para ocupar a quadra.
+- O saque passa para a equipe que vence cada ponto.
+- O último ponto, inclusive o ponto que encerra uma partida, pode ser desfeito.
 
-Os dados ficam no armazenamento local do navegador. Não há backend, login, sincronização automática ou integração com OnSpace.
-
-## Observações
-- A sintaxe de `app.js` foi validada com `node --check`.
-- Foram executados testes automatizados do algoritmo para cenários com participantes exatos, insuficientes, equipe única, sexo único e ausência de posições especializadas.
-- O fluxo visual completo ainda precisa ser validado no navegador Android real.
-- As fontes do Google Fonts são externas; em primeiro acesso sem internet, o navegador usa fontes alternativas.
+## Dados e hospedagem
+- Dados ficam localmente no navegador, na chave `voleizim.v1`.
+- Sem backend pago, sem OnSpace Cloud e sem créditos OnSpace.
+- GitHub Pages pode hospedar os arquivos estáticos via HTTPS.

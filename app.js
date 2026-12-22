@@ -63,13 +63,15 @@ function openSavedSession(sessionId) {
   if (!session) { toast("Não foi possível encontrar esse rachão."); return; }
 
   $("#sessionDetailTitle").textContent = session.name || "Rachão";
+  activeSessionId = session.id;
   const participantCount = Array.isArray(session.participantIds) ? session.participantIds.length : 0;
   const savedTeams = Array.isArray(session.teams) ? session.teams : null;
+  const playedMatches = db.matches.filter(match => match.sessionId === session.id).length;
   $("#sessionDetailSummary").innerHTML = `
     <div class="draw-metric"><span>FORMATO</span><strong>${escapeHTML(session.format || "—")}</strong></div>
     <div class="draw-metric"><span>EQUIPES</span><strong>${session.teamCount || savedTeams?.length || "—"}</strong></div>
     <div class="draw-metric"><span>ATLETAS</span><strong>${participantCount}</strong></div>
-    <div class="draw-metric"><span>PONTOS</span><strong>${session.target || "—"}</strong></div>`;
+    <div class="draw-metric"><span>PARTIDAS</span><strong>${playedMatches}</strong></div>`;
 
   const warnings = [];
   if (!savedTeams) warnings.push("Este rachão foi salvo sem uma distribuição de equipes confirmada. Abra um novo sorteio para formar as equipes.");
@@ -89,8 +91,177 @@ function openSavedSession(sessionId) {
       return `<article class="draw-team"><h3>Equipe ${index + 1}</h3>${players}${missingPlayers || (!players ? '<div class="team-empty">Nenhum atleta nesta equipe.</div>' : '')}<div class="team-stats"><strong>Nível:</strong> ${stats.sum} pontos · média ${stats.mean.toFixed(2)}<br><strong>Sexo:</strong> ${stats.m} masculino(s) / ${stats.f} feminino(s)<br><strong>Posições:</strong> ${stats.pos.join(" · ")} · Flex ${stats.flex}</div></article>`;
     }).join("");
   }
+  $("#openRotationBtn").disabled = !savedTeams || savedTeams.filter(team => team.length).length < 2;
+  $("#openRotationBtn").textContent = session.rotation ? "CONTINUAR RODÍZIO" : "INICIAR RODÍZIO";
   openDialog("sessionDetailDialog");
 }
+
+function cloneRotationState(rotation) {
+  return {
+    court: rotation.court.slice(),
+    queue: rotation.queue.slice(),
+    resting: rotation.resting.map(item => ({...item})),
+    streaks: {...rotation.streaks},
+    completedCount: rotation.completedCount,
+    current: {...rotation.current},
+    undoStack: rotation.undoStack.slice()
+  };
+}
+
+function ensureRotation(session) {
+  if (!Array.isArray(session.teams) || session.teams.length < 2) return false;
+  if (session.rotation) return true;
+  const active = session.teams.map((team, index) => ({team,index})).filter(item => Array.isArray(item.team) && item.team.length > 0).map(item => item.index);
+  if (active.length < 2) return false;
+  session.rotation = {
+    court: active.slice(0,2),
+    queue: active.slice(2),
+    resting: [],
+    streaks: Object.fromEntries(active.map(index => [index, 0])),
+    completedCount: 0,
+    current: {scoreA:0, scoreB:0, servingTeam:active[0], number:1},
+    undoStack: []
+  };
+  session.status = "em_andamento";
+  return true;
+}
+
+function teamName(session, index) {
+  return `Equipe ${Number(index) + 1}`;
+}
+
+function teamRosterHTML(session, index) {
+  const ids = session.teams[index] || [];
+  const names = ids.map(id => db.athletes.find(a => a.id === id)?.name || "Atleta sem cadastro");
+  return names.length ? names.map(name => `<span>${escapeHTML(name)}</span>`).join("") : '<span class="muted">Sem atletas cadastrados</span>';
+}
+
+function renderMatchDialog() {
+  const session = db.sessions.find(item => item.id === activeSessionId);
+  if (!session || !ensureRotation(session)) return;
+  const rotation = session.rotation;
+  const [teamA, teamB] = rotation.court;
+  const current = rotation.current;
+  $("#matchSessionName").textContent = session.name || "Rachão";
+  $("#matchNumber").textContent = `PARTIDA ${String(current.number).padStart(2,"0")}`;
+  $("#matchTarget").textContent = `Até ${session.target} pontos`;
+  $("#matchTeamAName").textContent = teamName(session, teamA);
+  $("#matchTeamBName").textContent = teamName(session, teamB);
+  $("#matchTeamARoster").innerHTML = teamRosterHTML(session, teamA);
+  $("#matchTeamBRoster").innerHTML = teamRosterHTML(session, teamB);
+  $("#matchScoreA").textContent = current.scoreA;
+  $("#matchScoreB").textContent = current.scoreB;
+  $("#matchServe").textContent = teamName(session, current.servingTeam);
+  $("#matchTeamABox").classList.toggle("serving", current.servingTeam === teamA);
+  $("#matchTeamBBox").classList.toggle("serving", current.servingTeam === teamB);
+  $("#matchQueue").innerHTML = rotation.queue.length ? rotation.queue.map((index, position) => `<div class="rotation-row"><span class="queue-position">${position+1}</span><strong>${teamName(session,index)}</strong><small>aguardando</small></div>`).join("") : '<p class="muted">Nenhuma equipe aguardando.</p>';
+  $("#matchResting").innerHTML = rotation.resting.length ? rotation.resting.map(item => `<div class="rotation-row resting-row"><strong>${teamName(session,item.team)}</strong><small>descanso de 1 partida</small></div>`).join("") : '<p class="muted">Nenhuma equipe em descanso obrigatório.</p>';
+  const streakA = rotation.streaks[teamA] || 0;
+  const streakB = rotation.streaks[teamB] || 0;
+  $("#matchStreaks").textContent = `${teamName(session,teamA)}: ${streakA} vitória(s) seguida(s) · ${teamName(session,teamB)}: ${streakB} vitória(s) seguida(s)`;
+  $("#matchRuleNote").textContent = session.teams.filter(team => team.length).length < 3
+    ? "Com apenas 2 equipes ativas, não há fila para aplicar o descanso após 3 vitórias; elas se enfrentam alternadamente."
+    : "Quem vence permanece. Ao completar 3 vitórias seguidas, a equipe descansa uma partida e retorna ao final da fila.";
+  $("#undoPointBtn").disabled = !rotation.undoStack.length;
+}
+
+function openRotation(sessionId) {
+  const session = db.sessions.find(item => item.id === sessionId);
+  if (!session || !ensureRotation(session)) { toast("Este rachão precisa ter pelo menos duas equipes com atletas."); return; }
+  activeSessionId = sessionId;
+  if (!saveDB()) return;
+  closeDialog("sessionDetailDialog");
+  renderMatchDialog();
+  openDialog("matchDialog");
+}
+
+function saveRotationAction() {
+  const session = db.sessions.find(item => item.id === activeSessionId);
+  if (!session) return false;
+  if (!saveDB()) return false;
+  renderMatchDialog();
+  return true;
+}
+
+function finishCurrentMatch(session) {
+  const rotation = session.rotation;
+  const [teamA, teamB] = rotation.court;
+  const current = rotation.current;
+  const winner = current.scoreA > current.scoreB ? teamA : teamB;
+  const loser = winner === teamA ? teamB : teamA;
+  rotation.completedCount += 1;
+  const matchRecord = {
+    id: crypto.randomUUID(), sessionId: session.id, number: current.number,
+    teamA, teamB, scoreA: current.scoreA, scoreB: current.scoreB,
+    winner, loser, completedAt: new Date().toISOString()
+  };
+  db.matches.push(matchRecord);
+  rotation.streaks[winner] = (rotation.streaks[winner] || 0) + 1;
+  rotation.streaks[loser] = 0;
+  const activeCount = session.teams.filter(team => team.length > 0).length;
+  rotation.queue.push(loser);
+  // Libera quem já cumpriu uma partida inteira de descanso antes de decidir a próxima rotação.
+  const released = rotation.resting.filter(item => item.releaseAfter <= rotation.completedCount);
+  rotation.resting = rotation.resting.filter(item => item.releaseAfter > rotation.completedCount);
+  released.forEach(item => rotation.queue.push(item.team));
+  const forcedRest = activeCount >= 3 && rotation.streaks[winner] >= 3 && rotation.queue.length >= 2;
+  if (forcedRest) {
+    rotation.resting.push({team:winner, releaseAfter:rotation.completedCount + 1});
+    rotation.streaks[winner] = 0;
+    const nextA = rotation.queue.shift();
+    const nextB = rotation.queue.shift();
+    rotation.court = [nextA, nextB];
+    toast(`${teamName(session,winner)} venceu 3 seguidas e ficará 1 partida descansando.`);
+  } else {
+    const next = rotation.queue.shift();
+    rotation.court = [winner, next === undefined ? loser : next];
+  }
+  rotation.current = {scoreA:0, scoreB:0, servingTeam:rotation.court[0], number:rotation.completedCount + 1};
+}
+
+function addMatchPoint(teamSide) {
+  const session = db.sessions.find(item => item.id === activeSessionId);
+  if (!session || !ensureRotation(session)) return;
+  const rotation = session.rotation;
+  const snapshot = cloneRotationState(rotation);
+  rotation.undoStack.push(snapshot);
+  const teamIndex = rotation.court[teamSide];
+  if (teamSide === 0) rotation.current.scoreA += 1;
+  else rotation.current.scoreB += 1;
+  rotation.current.servingTeam = teamIndex;
+  const target = Number(session.target) || 21;
+  if (rotation.current.scoreA >= target || rotation.current.scoreB >= target) finishCurrentMatch(session);
+  if (!saveRotationAction()) {
+    // Reverte placar, fila e eventual partida concluída se o armazenamento falhar.
+    const prior = rotation.undoStack.pop();
+    Object.assign(rotation, prior);
+    db.matches = db.matches.filter(match => match.sessionId !== session.id || match.number <= prior.completedCount);
+    renderMatchDialog();
+  }
+}
+
+function undoMatchPoint() {
+  const session = db.sessions.find(item => item.id === activeSessionId);
+  if (!session?.rotation?.undoStack?.length) { toast("Não há ponto para desfazer."); return; }
+  const rotation = session.rotation;
+  const previous = rotation.undoStack.pop();
+  const history = rotation.undoStack;
+  const completed = previous.completedCount;
+  Object.assign(rotation, previous);
+  rotation.undoStack = history;
+  db.matches = db.matches.filter(match => match.sessionId !== session.id || match.number <= completed);
+  saveRotationAction();
+  toast("Último ponto desfeito.");
+}
+
+$("#openRotationBtn").addEventListener("click", () => {
+  if (activeSessionId) openRotation(activeSessionId);
+});
+$("#matchDialog").addEventListener("click", event => {
+  const point = event.target.closest("[data-add-point]");
+  if (point) addMatchPoint(Number(point.dataset.addPoint));
+});
+$("#undoPointBtn").addEventListener("click", undoMatchPoint);
 
 $("#sessionPreview").addEventListener("click", event => {
   const button = event.target.closest("[data-open-session]");
@@ -190,6 +361,7 @@ $("#athleteFilter").addEventListener("change",render);
 
 let draftSession = null;
 let draftTeams = [];
+let activeSessionId = null;
 
 function shuffleCopy(items) {
   const result = items.slice();

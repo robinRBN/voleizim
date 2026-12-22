@@ -125,6 +125,37 @@
     <div id="sessionDetailSummary" class="draw-summary"></div>
     <div id="sessionDetailWarnings" class="draw-warnings" aria-live="polite"></div>
     <div id="sessionDetailTeams" class="draw-teams"></div>
+    <button type="button" class="primary full" id="openRotationBtn">INICIAR RODÍZIO</button>
+  </dialog>
+
+  <dialog id="matchDialog" class="draw-dialog match-dialog">
+    <div class="dialog-head">
+      <div><div class="eyebrow">RODÍZIO · REI DA QUADRA</div><h2 id="matchSessionName">Rachão</h2></div>
+      <button type="button" class="close" data-close="matchDialog" aria-label="Fechar">×</button>
+    </div>
+    <div class="match-meta"><strong id="matchNumber">PARTIDA 01</strong><span id="matchTarget">Até 21 pontos</span></div>
+    <div class="match-scoreboard">
+      <article class="match-team" id="matchTeamABox">
+        <div class="match-team-name" id="matchTeamAName">Equipe 1</div>
+        <div class="match-roster" id="matchTeamARoster"></div>
+        <strong class="match-score" id="matchScoreA">0</strong>
+        <button type="button" class="primary point-button" data-add-point="0">+ PONTO</button>
+      </article>
+      <article class="match-team" id="matchTeamBBox">
+        <div class="match-team-name" id="matchTeamBName">Equipe 2</div>
+        <div class="match-roster" id="matchTeamBRoster"></div>
+        <strong class="match-score" id="matchScoreB">0</strong>
+        <button type="button" class="primary point-button" data-add-point="1">+ PONTO</button>
+      </article>
+    </div>
+    <div class="match-serve">🏐 Saque: <strong id="matchServe">Equipe 1</strong></div>
+    <div class="match-actions"><button type="button" class="outline full" id="undoPointBtn" disabled>↶ DESFAZER ÚLTIMO PONTO</button></div>
+    <div class="rotation-panels">
+      <section class="rotation-panel"><h3>FILA DE ESPERA</h3><div id="matchQueue"></div></section>
+      <section class="rotation-panel"><h3>DESCANSO OBRIGATÓRIO</h3><div id="matchResting"></div></section>
+    </div>
+    <p class="match-streaks" id="matchStreaks"></p>
+    <p class="match-rule-note" id="matchRuleNote"></p>
   </dialog>
 
   <div id="toast" role="status" aria-live="polite"></div>
