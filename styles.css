@@ -42,3 +42,12 @@ dialog{background:#1c1c1c;color:white;border:1px solid #51402b;border-radius:14p
 @media(max-width:520px){.draw-teams{grid-template-columns:1fr}.draw-summary{grid-template-columns:repeat(2,1fr)}.draw-actions{flex-direction:column}.draw-actions button{width:100%}}
 
 .draw-warnings:empty{display:none}.draw-warnings{background:#30251c;border:1px solid #6b4b2d;color:#e8c49a;border-radius:8px;padding:10px;margin:8px 0 12px;font-size:10px;line-height:1.6}.draw-warnings strong{color:var(--sand)}
+
+/* Acesso aos rachões já salvos */
+.session-open{width:100%;text-align:left;color:var(--white);font-family:inherit;cursor:pointer;appearance:none}
+.session-open:hover,.session-open:focus-visible{border-color:var(--gold);outline:none}
+.session-card-copy{display:block;min-width:0;flex:1}
+.session-card-copy strong,.session-card-copy small{display:block}
+.session-card-copy small{line-height:1.6;margin-top:4px}
+.session-open-hint{color:var(--gold)!important;font-size:8px!important;letter-spacing:.8px;font-weight:800}
+.session-detail-dialog{width:min(94vw,720px)}
